@@ -775,6 +775,7 @@ if (localStorage.getItem(AUTH_KEY) === '1') {
         <button class="tab" id="btn-dashboard" onclick="go('dashboard')">📊 Dashboard</button>
         <button class="tab" id="btn-invullen" onclick="go('invullen')">📝 Updates</button>
         <button class="tab" id="btn-e3" onclick="go('e3')">🗓️ E3 Overleg</button>
+        <button class="tab" id="btn-visie" onclick="go('visie')">🧭 Visie</button>
         <button class="tab" id="btn-overzicht" onclick="go('overzicht')">🗺️ Inkomstenstromen</button>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
@@ -788,6 +789,55 @@ if (localStorage.getItem(AUTH_KEY) === '1') {
   </div>
 </header>
 
+<div id="v-visie" class="view">
+  <div class="afspraken-hero">
+    <h2>Missie, visie en inkomstenstromen</h2>
+    <p>Waarom we doen wat we doen, hoe we dat nu mogelijk maken en wat we de komende periode verder willen uitkristalliseren.</p>
+  </div>
+
+  <div class="afspraken-card">
+    <div class="sl">Waarom</div>
+    <h3>Onze overtuiging</h3>
+    <p style="font-size:14px;line-height:1.7;color:#333;margin-bottom:12px">Wij geloven dat een stad mooier, sterker en levendiger wordt wanneer mensen niet langs elkaar heen leven, maar samen iets creëren.</p>
+    <p style="font-size:13px;line-height:1.7;color:#555">Een stad wordt niet alleen gemaakt door een gemeente of organisatie. Een stad wordt gemaakt door de mensen die er leven. In Den Bosch zit veel potentie, maar goede ideeën ontstaan niet vanzelf. Mensen willen vaak wel meedoen, maar vinden elkaar niet altijd. Door verbinding te creëren, ontstaat beweging.</p>
+  </div>
+
+  <div class="afspraken-layout">
+    <div>
+      <div class="afspraken-card">
+        <div class="sl">Missie</div>
+        <h3>Wat we doen</h3>
+        <p style="font-size:13px;line-height:1.7;color:#555">Wij brengen mensen, initiatieven, plekken en verhalen in Den Bosch samen, zodat ideeën zichtbaar worden, mensen in beweging komen en de stad meer gaat bruisen.</p>
+      </div>
+
+      <div class="afspraken-card">
+        <div class="sl">Visie</div>
+        <h3>Waar we naartoe bewegen</h3>
+        <p style="font-size:13px;line-height:1.7;color:#555">DBC ontwikkelt zich van een platform dat vooral faciliteert en zichtbaar maakt, naar een organisatie die actief kansen ziet, partijen verbindt en nieuwe initiatieven aanjaagt die Den Bosch mooier, levendiger en relevanter maken.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="afspraken-card">
+        <div class="sl">Hoe</div>
+        <h3>Inkomstenstromen</h3>
+        <p style="font-size:13px;line-height:1.7;color:#555;margin-bottom:12px">De inkomstenstromen zoals beschreven op <a class="afspraken-link" href="#" onclick="go('overzicht');return false">/inkomstenstromen</a> zijn onze huidige manier om dit mogelijk te maken.</p>
+        <p style="font-size:13px;line-height:1.7;color:#555">Ze zijn dus niet het einddoel, maar het model waarmee we onze missie kunnen dragen, financieren en verder uitbouwen.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="afspraken-card">
+    <div class="sl">Wat</div>
+    <h3>Wordt verder uitgekristalliseerd</h3>
+    <ul class="afspraken-list">
+      <li><strong>Basislaag:</strong> ons platform, bereik, content en netwerk vormen het fundament. Dit is waarom we zichtbaar zijn in de stad, waarom mensen ons weten te vinden en waarom we iets kunnen aanjagen.</li>
+      <li><strong>Middenlaag:</strong> campagnes, samenwerkingen en projecten waarmee we naam maken als organisatie. Hiermee bouwen we bewijs, referenties en vertrouwen op.</li>
+      <li><strong>Toplaag:</strong> eigen of mede-geïnitieerde activaties die de stad nodig heeft en die Den Bosch mooier, energieker of relevanter maken. Op termijn kunnen sommige initiatieven groeien, worden overgedragen of ruimte maken voor nieuwe activaties.</li>
+    </ul>
+  </div>
+</div>
+
 <div id="v-overzicht" class="view">
 
 <!-- OVERZICHT HEADER -->
@@ -797,6 +847,11 @@ if (localStorage.getItem(AUTH_KEY) === '1') {
     <p>Workflow overzicht 2026</p>
   </div>
   <div class="header-badge">Versie maart 2026</div>
+</div>
+
+<div class="monthly-bar">
+  <span>🧭</span>
+  <div>Dit tabblad beschrijft vooral de <strong>HOE</strong>: de inkomstenstromen waarmee we onze missie en visie mogelijk maken. De onderliggende <a href="#" onclick="go('visie');return false" style="color:#1A6B3C;font-weight:700;text-decoration:none">WAAROM, missie, visie en WAT staan op /visie</a>.</div>
 </div>
 
 <!-- VOELSPRIETEN -->
@@ -1895,12 +1950,12 @@ async function ensureAllHandsSnapshotBackfill() {
 
 // ═══ TABS ══════════════════════════════════════════════
 // ── ROUTING: clean URL per tabblad ──
-const SLUG_BY_TAB = { afspraken:'', dashboard:'dashboard', invullen:'updates', e3:'e3', overzicht:'inkomstenstromen' };
-const TAB_BY_SLUG = { '':'afspraken', afspraken:'afspraken', dashboard:'dashboard', updates:'invullen', e3:'e3', inkomstenstromen:'overzicht' };
+const SLUG_BY_TAB = { afspraken:'', dashboard:'dashboard', invullen:'updates', e3:'e3', visie:'visie', overzicht:'inkomstenstromen' };
+const TAB_BY_SLUG = { '':'afspraken', afspraken:'afspraken', dashboard:'dashboard', updates:'invullen', e3:'e3', visie:'visie', inkomstenstromen:'overzicht' };
 let e3RenderedMeeting = null; // welke meeting nu in de E3-tab staat (load-guard tegen herrenderen)
 
 function go(t, push = true) {
-  ['afspraken','overzicht','invullen','dashboard','e3'].forEach(id => {
+  ['afspraken','overzicht','invullen','dashboard','e3','visie'].forEach(id => {
     const v = document.getElementById('v-'+id), b = document.getElementById('btn-'+id);
     if(v) v.classList.remove('active'); if(b) b.classList.remove('active');
   });
@@ -3902,10 +3957,11 @@ function renderDash(updates, actiepunten, e3Items, snapshotMarker, snapshotUpdat
     }
   }
 
-  // ── SECTION 4: FINANCIAL SUMMARY (onderaan) ──
-  html += '<div class="dash-section"><div class="dash-section-title" onclick="this.parentElement.classList.toggle(\'collapsed\')">💰 Financieel overzicht</div><div class="dash-section-body">';
+  // ── FINANCIAL SUMMARY (bovenaan, vóór de overige secties) ──
+  let finHtml = '';
+  finHtml += '<div class="dash-section"><div class="dash-section-title" onclick="this.parentElement.classList.toggle(\'collapsed\')">💰 Financieel overzicht</div><div class="dash-section-body">';
   let totalTarget = 0, totalRealized = 0;
-  html += '<table class="fin-table"><thead><tr><th>Stroom</th><th>Doel (jaar)</th><th>Gerealiseerd (YTD)</th><th>Delta</th><th>%</th></tr></thead><tbody>';
+  finHtml += '<table class="fin-table"><thead><tr><th>Stroom</th><th>Doel (jaar)</th><th>Gerealiseerd (YTD)</th><th>Delta</th><th>%</th></tr></thead><tbody>';
   STREAMS.forEach(s => {
     if (!s.target) return;
     const realized = ytdAllTime[s.name] || 0;
@@ -3915,7 +3971,7 @@ function renderDash(updates, actiepunten, e3Items, snapshotMarker, snapshotUpdat
     const deltaStr = (delta >= 0 ? '+' : '') + '€' + Math.round(delta).toLocaleString('nl-NL');
     totalTarget += s.target;
     totalRealized += realized;
-    html += `<tr>
+    finHtml += `<tr>
       <td><span class="fin-stream-icon">${s.icon}</span>${s.name}</td>
       <td>€${s.target.toLocaleString('nl-NL')}</td>
       <td>€${Math.round(realized).toLocaleString('nl-NL')}</td>
@@ -3926,7 +3982,7 @@ function renderDash(updates, actiepunten, e3Items, snapshotMarker, snapshotUpdat
   const totalDelta = totalRealized - totalTarget;
   const totalPct = totalTarget ? Math.round((totalRealized / totalTarget) * 100) : 0;
   const totalDeltaClass = totalDelta > 0 ? 'fin-pos' : totalDelta < 0 ? 'fin-neg' : 'fin-zero';
-  html += `<tr class="fin-total">
+  finHtml += `<tr class="fin-total">
     <td>Totaal</td>
     <td>€${totalTarget.toLocaleString('nl-NL')}</td>
     <td>€${Math.round(totalRealized).toLocaleString('nl-NL')}</td>
@@ -3934,7 +3990,8 @@ function renderDash(updates, actiepunten, e3Items, snapshotMarker, snapshotUpdat
     <td class="${totalDeltaClass}">${totalPct}%</td>
   </tr></tbody></table></div></div>`;
 
-  document.getElementById('dashC').innerHTML = html || '<div class="state"><div class="icon">📭</div><p>Nog geen updates ontvangen voor deze maand.</p><p style="font-size:12px;color:#bbb;margin-top:8px">Zodra iemand het invulformulier verstuurt, verschijnen de resultaten hier.</p></div>';
+  // Financieel overzicht bovenaan, daarna updates / actiepunten / besluiten
+  document.getElementById('dashC').innerHTML = (finHtml + html) || '<div class="state"><div class="icon">📭</div><p>Nog geen updates ontvangen voor deze maand.</p><p style="font-size:12px;color:#bbb;margin-top:8px">Zodra iemand het invulformulier verstuurt, verschijnen de resultaten hier.</p></div>';
 }
 
 function fc(o,cs) { for(const c of cs) if(c in o) return c; return cs[0]; }
