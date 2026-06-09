@@ -1493,7 +1493,7 @@ function toggleGeschrapt(el) {
         </div>
         <div>
           <label>Voor welk E3 overleg?</label>
-          <select id="e3-meeting" onchange="loadE3Agenda()"></select>
+          <select id="e3-meeting" onchange="syncUpdateMonthFromState();loadE3Agenda()"></select>
         </div>
         <div>
           <label>Tijd (min)</label>
@@ -1771,6 +1771,13 @@ function getCalendarDefaultUpdateMonthLabel() {
   return prevMonth.toLocaleString('nl-NL', { month: 'long', year: 'numeric' });
 }
 
+function getUpdateMonthLabelForMeeting(meetingVal) {
+  const match = String(meetingVal || '').trim().match(/^(\d{4})-(\d{2})-\d{2}$/);
+  if (!match) return '';
+  const prevMonth = new Date(parseInt(match[1], 10), parseInt(match[2], 10) - 2, 1);
+  return prevMonth.toLocaleString('nl-NL', { month: 'long', year: 'numeric' });
+}
+
 function addMonthToLabel(label, delta = 1) {
   const match = String(label || '').trim().toLowerCase().match(/^([a-z\u00c0-\u017f]+)\s+(\d{4})$/i);
   if (!match) return label || '';
@@ -1791,15 +1798,8 @@ function setUpdateMonthLabel(label) {
 }
 
 async function syncUpdateMonthFromState() {
-  let label = '';
-  try {
-    const markerRows = await sbGet('log', 'type=eq.' + encodeURIComponent(ALLHANDS_SNAPSHOT_MARKER_TYPE) + '&order=created_at.desc&limit=1');
-    const latestMarker = markerRows && markerRows.length ? markerRows[0] : null;
-    const details = latestMarker ? parseJsonDetails(latestMarker.details) : {};
-    const markerMaand = String(details.maand || '').trim();
-    label = String(details.next_maand || '').trim() || addMonthToLabel(markerMaand, 1) || markerMaand;
-  } catch (e) { /* fallback below */ }
-  return setUpdateMonthLabel(label || getCalendarDefaultUpdateMonthLabel());
+  const selectedMeeting = document.getElementById('e3-meeting')?.value || '';
+  return setUpdateMonthLabel(getUpdateMonthLabelForMeeting(selectedMeeting) || getCalendarDefaultUpdateMonthLabel());
 }
 
 setUpdateMonthLabel(getCalendarDefaultUpdateMonthLabel());
@@ -1875,7 +1875,7 @@ async function snapshotCurrentAllHandsUpdates(meetingVal, meetingLabel, sourceRo
   });
 
   const snapshotId = 'allhands-' + Date.now();
-  const currentMaand = document.getElementById('f-maand')?.value || '';
+  const currentMaand = getUpdateMonthLabelForMeeting(meetingVal) || document.getElementById('f-maand')?.value || '';
   const nextMaand = addMonthToLabel(currentMaand, 1) || currentMaand;
   await sbInsert('log', {
     type: ALLHANDS_SNAPSHOT_MARKER_TYPE,
@@ -1932,8 +1932,6 @@ async function ensureAllHandsSnapshotBackfill() {
       ? updates.filter(row => String(row.maand || '').trim() === latestMonth)
       : updates;
     if (!sourceRows.length) return null;
-
-    if (latestMonth) setUpdateMonthLabel(latestMonth);
 
     const todayStr = toLocalISODate(new Date());
     const pastMeetings = [...new Set((e3Items || []).map(row => row.meeting).filter(m => m && m < todayStr))].sort((a,b) => b.localeCompare(a));
@@ -2593,6 +2591,7 @@ async function populateE3Meetings() {
   if (sel.options.length) { try { localStorage.setItem('dbc_e3_meeting', sel.options[sel.selectedIndex].value); } catch(e) {} }
   const lbl = document.getElementById('e3-meeting-label');
   if (lbl && sel.options.length) lbl.textContent = 'Volgende: ' + sel.options[sel.selectedIndex].text;
+  await syncUpdateMonthFromState();
 }
 
 function toggleE3Form(id) {
@@ -2636,10 +2635,6 @@ async function markE3Afgelopen() {
     });
     if (updatePromises.length) await Promise.all(updatePromises);
     await snapshotCurrentAllHandsUpdates(currentVal, currentLabel);
-    const markerRows = await sbGet('log', 'type=eq.' + encodeURIComponent(ALLHANDS_SNAPSHOT_MARKER_TYPE) + '&order=created_at.desc&limit=1');
-    const latestMarker = markerRows && markerRows.length ? markerRows[0] : null;
-    const markerDetails = latestMarker ? parseJsonDetails(latestMarker.details) : {};
-    setUpdateMonthLabel(String(markerDetails.next_maand || '').trim() || addMonthToLabel(document.getElementById('f-maand')?.value || '', 1));
     resetUpdatesTabForCurrentUser();
 
     // Switch to the meeting after the one that was just closed
@@ -2649,6 +2644,7 @@ async function markE3Afgelopen() {
       const lbl = document.getElementById('e3-meeting-label');
       if (lbl) lbl.textContent = 'Volgende: ' + sel.options[sel.selectedIndex].text;
     }
+    await syncUpdateMonthFromState();
 
     // Show undo bar
     btn.style.display = 'none';
@@ -2716,6 +2712,7 @@ async function applyCustomDate(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
   const label = 'E3 ' + d.toLocaleDateString('nl-NL', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
   if (lbl) lbl.textContent = 'Volgende: ' + label;
+  await syncUpdateMonthFromState();
   loadE3Agenda();
 }
 
@@ -2734,6 +2731,7 @@ function undoE3Afgelopen(meetingVal) {
   const bar = document.getElementById('e3-undo-bar');
   if (bar) bar.remove();
   resetE3AfgelopenButton();
+  syncUpdateMonthFromState();
   loadE3Agenda();
 }
 
