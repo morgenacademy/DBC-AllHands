@@ -1493,7 +1493,7 @@ function toggleGeschrapt(el) {
         </div>
         <div>
           <label>Voor welk E3 overleg?</label>
-          <select id="e3-meeting" onchange="syncUpdateMonthFromState();loadE3Agenda()"></select>
+          <select id="e3-meeting" onchange="onE3MeetingChange()"></select>
         </div>
         <div>
           <label>Tijd (min)</label>
@@ -2574,24 +2574,32 @@ async function populateE3Meetings() {
     if (i >= 0) defaultIdx = i;
   }
 
+  // Default = eerstvolgende meeting ná de afgesloten (defaultIdx). Behoud alleen een lopende
+  // IN-SESSIE keuze (prevVal) bij herpopuleren; herstel bewust NIET een keuze uit localStorage
+  // over reloads heen. Een vervroegde/verzette meeting (bv. 15 juli i.p.v. de berekende datum)
+  // moet altijd als default winnen — anders bleef een eerder auto-opgeslagen latere datum
+  // (bv. 14 aug) plakken. localStorage.dbc_e3_meeting is hiermee vervallen.
   const prevVal = sel.value;
   sel.innerHTML = options.map((o, i) => `<option value="${o.val}"${i===defaultIdx?' selected':''}>${o.label}</option>`).join('');
-  // Herstel een eerdere keuze ALLEEN als het een nog-open upcoming meeting is (ná de afgesloten) die
-  // bestaat in de lijst. Anders blijft default (= eerste meeting na de afgesloten). Voorkomt landen op
-  // een gesloten meeting of een verouderde 'spookmeeting' uit localStorage.
-  let savedVal = ''; try { savedVal = localStorage.getItem('dbc_e3_meeting') || ''; } catch(e) {}
-  const candidate = (prevVal && prevVal >= todayStr) ? prevVal : (savedVal && savedVal >= todayStr ? savedVal : '');
-  const restoreVal = (candidate && (!closedMeeting || candidate > closedMeeting)) ? candidate : '';
+  const restoreVal = (prevVal && prevVal >= todayStr && (!closedMeeting || prevVal > closedMeeting)) ? prevVal : '';
   if (restoreVal) {
     for (let i = 0; i < sel.options.length; i++) {
       if (sel.options[i].value === restoreVal) { sel.selectedIndex = i; break; }
     }
   }
-  // Synchroniseer localStorage met de écht geselecteerde meeting (ruimt verouderde/spook-datum op)
-  if (sel.options.length) { try { localStorage.setItem('dbc_e3_meeting', sel.options[sel.selectedIndex].value); } catch(e) {} }
   const lbl = document.getElementById('e3-meeting-label');
   if (lbl && sel.options.length) lbl.textContent = 'Volgende: ' + sel.options[sel.selectedIndex].text;
   await syncUpdateMonthFromState();
+}
+
+// Handmatig een andere meeting kiezen in "Voor welk E3 overleg?": ververs body én header-label
+// (loadE3Agenda alleen verversde de body, waardoor label en agenda uit elkaar konden lopen).
+function onE3MeetingChange() {
+  const sel = document.getElementById('e3-meeting');
+  const lbl = document.getElementById('e3-meeting-label');
+  if (lbl && sel && sel.options.length) lbl.textContent = 'Volgende: ' + sel.options[sel.selectedIndex].text;
+  syncUpdateMonthFromState();
+  loadE3Agenda();
 }
 
 function toggleE3Form(id) {
@@ -3317,7 +3325,7 @@ async function loadE3Agenda() {
   const previousContainer = document.getElementById('e3PreviousMeeting');
   const activeMeeting = getActiveE3Meeting();
   const activeMeetingVal = activeMeeting ? activeMeeting.val : null;
-  if (activeMeetingVal) { try { localStorage.setItem('dbc_e3_meeting', activeMeetingVal); } catch(e) {} } // onthoud keuze (overleeft refresh)
+  // (localStorage.dbc_e3_meeting vervallen: default = eerstvolgende meeting, zie populateE3Meetings)
   const currentUser = getCurrentUserName();
   const vasteAgendaVragen = [
     'Momentje van waardering',
