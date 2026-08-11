@@ -205,6 +205,8 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: #1A6B3C
 
 .d-upd { background: #fff; border-radius: 8px; padding: 10px 12px; margin-top: 6px; border: 1px solid #eee; }
 .d-upd .d-who { font-size: 12px; font-weight: 700; color: #555; margin-bottom: 4px; }
+.d-upd .d-who .d-when { font-weight: 400; color: #999; margin-left: 6px; }
+.d-upd .d-who .d-when::before { content: '· '; }
 .d-upd .d-txt { font-size: 13px; line-height: 1.55; white-space: pre-line; }
 
 .d-acc { background: #fff; border-radius: 14px; padding: 20px; margin-bottom: 12px; border: 1.5px solid #eee; }
@@ -1842,7 +1844,9 @@ function parseAllHandsSnapshotRow(row) {
     doel: String(details.doel || '').trim(),
     partner: String(details.partner || '').trim(),
     maand: String(details.maand || '').trim(),
-    meeting: String(details.meeting || '').trim()
+    meeting: String(details.meeting || '').trim(),
+    // Alleen aanwezig in snapshots die ná deze wijziging zijn gemaakt; oudere rows leveren ''.
+    created_at: String(details.created_at || '').trim()
   };
 }
 
@@ -1904,7 +1908,10 @@ async function snapshotCurrentAllHandsUpdates(meetingVal, meetingLabel, sourceRo
         target_ytd: row.target_ytd || 0,
         doel: row.doel || '',
         partner: row.partner || '',
-        maand: row.maand || ''
+        maand: row.maand || '',
+        // Plaatsingsdatum van de oorspronkelijke update meenemen; de log-row zelf krijgt de
+        // datum van het afsluiten, dus zonder dit veld is de originele datum na een snapshot weg.
+        created_at: row.created_at || ''
       })
     })));
   }
@@ -2756,6 +2763,18 @@ function getCurrentUserName() {
 function formatDateLabel(date) {
   if (!(date instanceof Date) || isNaN(date)) return '';
   return date.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' });
+}
+
+// Plaatsingsdatum van een update, compact: "14 juli" (jaar erbij als het niet dit jaar is).
+// Geeft '' terug bij een ontbrekende of onleesbare waarde — de UI laat de datum dan gewoon weg.
+function formatUpdateDatum(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (isNaN(d)) return '';
+  const opts = { day:'numeric', month:'long' };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+  return d.toLocaleDateString('nl-NL', opts);
 }
 
 function getE3QuestionWindowInfo(meetingVal) {
@@ -3818,7 +3837,8 @@ function renderDash(updates, actiepunten, e3Items, snapshotMarker, snapshotUpdat
             html += `<div style="font-size:12px;color:#666;margin:-4px 0 8px;line-height:1.5">${metaBits.join(' · ')}</div>`;
           }
           if (e.update_text) {
-            html += `<div class="d-upd"><div class="d-who">👤 ${e.persoon||'?'}</div><div class="d-txt">${esc(e.update_text)}</div></div>`;
+            const prevDatum = formatUpdateDatum(e.created_at);
+            html += `<div class="d-upd"><div class="d-who">👤 ${e.persoon||'?'}${prevDatum ? `<span class="d-when">${esc(prevDatum)}</span>` : ''}</div><div class="d-txt">${esc(e.update_text)}</div></div>`;
           }
         });
         html += `</div>`;
@@ -3869,7 +3889,8 @@ function renderDash(updates, actiepunten, e3Items, snapshotMarker, snapshotUpdat
           <button data-id="${sa(rowId)}" onclick="dashDeleteUpdate(this)" style="font-size:11px;background:none;border:1px solid #e74c3c;color:#e74c3c;border-radius:4px;padding:1px 8px;cursor:pointer;font-family:inherit">🗑️ Verwijder</button>
         </div>` : '';
         const displayText = isDoelOnly ? '<span style="color:#999;font-style:italic">Doel/partner info</span>' : (upd ? esc(upd).replace(/\n/g,'<br>') : '<span style="color:#999;font-style:italic">Geen update tekst</span>');
-        html += `<div class="d-upd"><div class="d-who">👤 ${e[C.n]||'?'}</div><div class="d-txt">${displayText}</div>${editBtn}</div>`;
+        const datum = formatUpdateDatum(e.created_at);
+        html += `<div class="d-upd"><div class="d-who">👤 ${e[C.n]||'?'}${datum ? `<span class="d-when">${esc(datum)}</span>` : ''}</div><div class="d-txt">${displayText}</div>${editBtn}</div>`;
       });
       html += '</div>';
     }); html += '</div>';
