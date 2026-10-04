@@ -9,8 +9,10 @@
 # twee plekken uit elkaar kunnen lopen. Dat lekt niets: de anon key staat sowieso inline in de
 # gepubliceerde HTML en is bedoeld om publiek te zijn.
 #
-# Let op: GitHub schakelt scheduled workflows uit na 60 dagen zonder repo-activiteit (je krijgt
-# daar vooraf mail over). Blijft het lang stil in de repo, zet 'm dan weer aan via de Actions-tab.
+# GitHub schakelt scheduled workflows uit na 60 dagen zonder repo-activiteit. De job
+# 'self-keepalive' zet deze workflow daarom elke run opnieuw aan via de API; dat reset die
+# teller zonder dummy-commits. Is hij tóch uitgeschakeld (bv. na een mislukte run-reeks), zet
+# 'm dan weer aan via de Actions-tab.
 
 name: Supabase keepalive
 
@@ -25,6 +27,16 @@ permissions:
   contents: read
 
 jobs:
+  self-keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Workflow opnieuw aanzetten (reset 60-dagenteller)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable"
+
   ping:
     runs-on: ubuntu-latest
     steps:
