@@ -22,6 +22,11 @@ on:
     # bij drukte flink vertragen of incidenteel overslaan.
     - cron: '17 6,18 * * *'
   workflow_dispatch:
+    inputs:
+      test_pause:
+        description: 'Test: pauzeer het project eerst bewust, zodat het automatisch herstel wordt getest (ca. 5 tot 10 min downtime)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,6 +67,37 @@ jobs:
           ref=$(echo "$url" | sed -E 's#https://([^.]+)\.supabase\.co.*#\1#')
           echo "Doel: $url (ref $ref)"
 
+          api="https://api.supabase.com/v1/projects/$ref"
+          get_status() {
+            curl -sS --max-time 30 -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN:-}" "$api" \
+              | jq -r '.status // "onbekend"' 2>/dev/null || echo "onbekend"
+          }
+          wait_while_pausing() {
+            for i in $(seq 1 40); do
+              st=$(get_status)
+              [ "$st" != "PAUSING" ] && [ "$st" != "GOING_DOWN" ] && { echo "$st"; return; }
+              sleep 15
+            done
+            echo "$st"
+          }
+
+          if [ "${{ inputs.test_pause }}" = "true" ]; then
+            echo "::warning::Testmodus: project wordt bewust gepauzeerd."
+            curl -sS --fail-with-body --max-time 30 -X POST \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/pause"
+            echo
+            for i in $(seq 1 60); do
+              sleep 15
+              st=$(get_status)
+              echo "Wachten op pauze ($i): $st"
+              [ "$st" = "INACTIVE" ] && break
+            done
+            if [ "$st" != "INACTIVE" ]; then
+              echo "::error::Project is na 15 minuten niet gepauzeerd (status: $st). Test afgebroken."
+              exit 1
+            fi
+          fi
+
           ping() {
             curl -sS -o /tmp/body.txt -w '%{http_code}' --max-time 30 \
               "$url/rest/v1/e3_agenda?select=id&limit=1" \
@@ -80,8 +116,7 @@ jobs:
             exit 1
           fi
 
-          api="https://api.supabase.com/v1/projects/$ref"
-          status=$(curl -sS --max-time 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api" | jq -r '.status // "onbekend"' 2>/dev/null || echo "onbekend")
+          status=$(wait_while_pausing)
           echo "Projectstatus volgens Supabase: $status"
 
           # Herstel tenzij het project al aan het opstarten is. Ook bij een onbekende status
