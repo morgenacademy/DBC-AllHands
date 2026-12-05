@@ -44,7 +44,8 @@ jobs:
 
       - name: Ping Supabase REST (en herstel automatisch als hij gepauzeerd is)
         env:
-          # Personal access token van het account hello@denboschcity.com
+          # Access token van het account hello@denboschcity.com, beperkt tot alleen het
+          # All Hands-project met rechten om status te lezen en te pauzeren/herstellen
           # (supabase.com/dashboard/account/tokens). Staat als repo-secret. Zonder token
           # faalt de job alleen, zoals voorheen.
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -80,15 +81,20 @@ jobs:
           fi
 
           api="https://api.supabase.com/v1/projects/$ref"
-          status=$(curl -sS --max-time 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api" | jq -r '.status // "onbekend"')
+          status=$(curl -sS --max-time 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api" | jq -r '.status // "onbekend"' 2>/dev/null || echo "onbekend")
           echo "Projectstatus volgens Supabase: $status"
 
-          if [ "$status" = "INACTIVE" ]; then
-            echo "::warning::Project was gepauzeerd. Automatisch herstel gestart."
-            curl -sS --fail-with-body --max-time 30 -X POST \
-              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/restore"
-            echo
-          fi
+          # Herstel tenzij het project al aan het opstarten is. Ook bij een onbekende status
+          # (token mag de status niet lezen) proberen we het; een overbodige restore faalt onschuldig.
+          case "$status" in
+            ACTIVE_HEALTHY|COMING_UP|RESTORING)
+              echo "Geen herstel nodig, project start al of draait." ;;
+            *)
+              echo "::warning::Project lijkt gepauzeerd (status: $status). Automatisch herstel gestart."
+              curl -sS --max-time 30 -X POST \
+                -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/restore" || true
+              echo ;;
+          esac
 
           # Wacht tot het project weer antwoordt (herstel duurt doorgaans 2 tot 5 minuten).
           for i in $(seq 1 40); do
