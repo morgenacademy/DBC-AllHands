@@ -101,7 +101,7 @@ jobs:
           ping() {
             curl -sS -o /tmp/body.txt -w '%{http_code}' --max-time 30 \
               "$url/rest/v1/e3_agenda?select=id&limit=1" \
-              -H "apikey: $key" 2>/dev/null || echo "000"
+              -H "apikey: $key" 2>/dev/null || true
           }
 
           code=$(ping)
